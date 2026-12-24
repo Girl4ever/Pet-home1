@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#FFF7F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>萌宠守护者 · 2026 领养记</title>
+<style>
+:root{
+  --pink:#F7B2C0; --pink-soft:#FFE3EA; --sun:#FFD6A5;
+  --ink:#5B4B49; --ink-soft:#8C7B78; --card:#FFFFFF;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,#FFF7F0 0%,#FFEFF3 40%,#F3F7FF 100%);
+  background-attachment:fixed; overflow:hidden;
+  -webkit-user-select:none;user-select:none; -webkit-touch-callout:none;
+}
+#app{
+  height:100vh;height:100dvh; overflow-y:scroll;
+  scroll-snap-type:y proximity; -webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth; scrollbar-width:none;
+}
+#app::-webkit-scrollbar{display:none;}
+.page{
+  height:100vh;height:100dvh; scroll-snap-align:start;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:22px 18px calc(22px + env(safe-area-inset-bottom)); position:relative;
+}
+.cover{padding:30px 26px;}
+.cover-inner{width:100%;max-width:380px;text-align:center;}
+.cover-paw{font-size:44px;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 8px 16px rgba(247,178,192,.5));}
+.cover-title{
+  font-size:34px;font-weight:800;letter-spacing:3px;margin:14px 0 6px;
+  background:linear-gradient(120deg,#F7A8B8,#FFC48C 55%,#A9C9F5);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.cover-sub{font-size:13px;letter-spacing:4px;color:#B9A5A2;margin:0 0 26px;}
+.cover-stats{
+  display:flex;align-items:center;justify-content:center;gap:22px;
+  background:rgba(255,255,255,.72); border-radius:26px;padding:16px 8px;margin-bottom:24px;
+  box-shadow:0 10px 34px rgba(214,178,175,.22); backdrop-filter:blur(8px);
+}
+.stat{display:flex;flex-direction:column;gap:3px;}
+.stat b{font-size:26px;font-weight:800;color:#F09AAE;line-height:1;}
+.stat span{font-size:11.5px;color:#B0A09D;letter-spacing:1px;}
+.divider{width:1px;height:30px;background:linear-gradient(180deg,transparent,#F1D9DA,transparent);}
+.cover-desc{font-size:14px;line-height:2;color:#8E7E7B;margin:0 0 8px;}
+.cover-desc2{font-size:13px;color:#B3A3A0;margin:0 0 22px;}
+.start-btn{
+  border:none;cursor:pointer;
+  background:linear-gradient(135deg,#FFD9E2,#FFC9A8);
+  color:#fff;font-size:14px;font-weight:700;
+  padding:14px 38px;border-radius:999px; font-family:inherit;letter-spacing:3px;
+  box-shadow:0 10px 28px rgba(247,178,192,.5);
+  animation:pulseBtn 2.6s ease-in-out infinite; margin-bottom:18px;
+}
+.swipe-hint{display:flex;flex-direction:column;align-items:center;gap:6px;color:#C6B4B1;font-size:12px;letter-spacing:2px;}
+.arrow{font-size:18px;animation:arrowFloat 2s ease-in-out infinite;}
+.card{
+  width:100%;max-width:400px;height:100%;max-height:720px;
+  background:var(--card); border-radius:32px;
+  box-shadow:0 18px 52px rgba(201,160,150,.18),0 2px 10px rgba(201,160,150,.07);
+  padding:16px 16px 14px; display:flex;flex-direction:column;gap:11px;
+  position:relative;overflow:hidden;
+}
+.card-top{display:flex;align-items:center;gap:11px;flex:0 0 auto;}
+.avatar{
+  width:46px;height:46px;border-radius:50%;flex:0 0 auto;
+  background:linear-gradient(135deg,#FFE3EA,#FFD6A5);
+  display:grid;place-items:center;font-size:23px;
+  box-shadow:inset 0 0 0 2.5px #fff,0 5px 14px rgba(247,178,192,.35);
+}
+.card-title{flex:1 1 auto;min-width:0;}
+.card-title h2{margin:0 0 4px;font-size:20px;font-weight:800;letter-spacing:1px;color:#5B4B49;}
+.chips{display:flex;gap:5px;flex-wrap:wrap;}
+.chip{
+  font-size:10.5px;padding:3px 9px;border-radius:999px;
+  background:var(--pink-soft);color:#D4879A;letter-spacing:.5px;white-space:nowrap;
+}
+.stage-badge{
+  flex:0 0 auto;font-size:10.5px;padding:5px 10px;border-radius:999px;
+  background:linear-gradient(135deg,#FFF0E4,#FFE9F0);
+  color:#C9938C;letter-spacing:1px;font-weight:600;
+}
+.photo-box{
+  position:relative;flex:1 1 auto;min-height:170px;
+  border-radius:24px;overflow:hidden;cursor:pointer;
+  background:linear-gradient(160deg,#FFF3EA 0%,#FFE9F0 55%,#EDF4FF 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);
+  display:flex;align-items:center;justify-content:center;
+}
+.photo-box img{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;opacity:0;transition:opacity .15s ease;
+}
+.photo-box.has-photo img{opacity:1;}
+.photo-empty{display:flex;flex-direction:column;align-items:center;gap:8px;color:#CDB8B5;pointer-events:none;}
+.photo-box.has-photo .photo-empty{display:none;}
+.pe-emoji{font-size:42px;animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 6px 14px rgba(200,160,160,.18));}
+.pe-text{font-size:11.5px;letter-spacing:2px;color:#C9B6B3;}
+.photo-tip{
+  position:absolute;left:50%;bottom:13px; transform:translateX(-50%);
+  background:rgba(255,255,255,.86); backdrop-filter:blur(10px);
+  padding:7px 15px;border-radius:999px; font-size:11.5px;color:#8B7875;white-space:nowrap;
+  box-shadow:0 5px 16px rgba(190,150,145,.22);
+  animation:breathe 2.6s ease-in-out infinite; z-index:4;pointer-events:none;
+}
+.story{
+  flex:0 0 auto;max-height:19vh;overflow-y:auto;
+  font-size:13px;line-height:1.85;color:var(--ink-soft);
+  padding:0 4px;scrollbar-width:none;
+}
+.story::-webkit-scrollbar{display:none;}
+.story p{margin:0;}
+.upload-btn{
+  display:none;position:absolute;top:10px;right:10px;z-index:6;
+  border:none;cursor:pointer;
+  background:rgba(255,255,255,.94);color:#E28FA3;
+  font-size:11.5px;padding:7px 12px;border-radius:999px;
+  box-shadow:0 5px 16px rgba(200,150,150,.3);
+  font-family:inherit;letter-spacing:.5px;
+}
+.admin .upload-btn{display:block;}
+.heart-page{gap:16px;}
+.heart-title{font-size:19px;font-weight:800;letter-spacing:2px;margin:0;color:#6C5A57;text-align:center;}
+.heart-stage{
+  position:relative;width:100%;max-width:320px;
+  aspect-ratio:1 / 1;margin:0 auto;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:50%;
+  background:radial-gradient(circle at 50% 48%, rgba(255,227,234,.72) 0%, rgba(255,244,240,.35) 48%, rgba(255,255,255,0) 72%);
+}
+.love-logo{
+  width:100%;height:100%;object-fit:contain;display:block;
+  mix-blend-mode:multiply;
+  animation:logoPop .9s cubic-bezier(.34,1.56,.64,1) both, logoBreath 4.5s 1s ease-in-out infinite;
+}
+.love-fallback{
+  display:none;font-size:96px;line-height:1;
+  animation:logoPop .9s cubic-bezier(.34,1.56,.64,1) both, logoBreath 4.5s 1s ease-in-out infinite;
+}
+@keyframes logoPop{from{opacity:0;transform:scale(.82);}to{opacity:1;transform:scale(1);}}
+@keyframes logoBreath{0%,100%{transform:scale(1);}50%{transform:scale(1.025);}}
+.heart-text{font-size:13px;line-height:2;color:#8E7E7B;text-align:center;margin:0;}
+.wish-card{
+  width:100%;max-width:400px;max-height:100%;overflow-y:auto;
+  background:rgba(255,255,255,.86); border-radius:32px;padding:30px 24px;
+  box-shadow:0 18px 52px rgba(201,160,150,.16); backdrop-filter:blur(10px); scrollbar-width:none;
+}
+.wish-card::-webkit-scrollbar{display:none;}
+.wish-emoji{font-size:36px;text-align:center;margin-bottom:8px;animation:bob 3.4s ease-in-out infinite;}
+.wish-card h2{font-size:19px;font-weight:800;letter-spacing:2px;text-align:center;margin:0 0 20px;color:#6C5A57;}
+.wish-card p{font-size:13.5px;line-height:2.05;color:#8A7976;margin:0 0 14px;text-align:justify;}
+.wish-strong{
+  color:#D98E9E !important;font-weight:700;text-align:center !important;letter-spacing:.5px;
+  background:linear-gradient(135deg,#FFF4F6,#FFF8EF);padding:12px 14px;border-radius:16px;
+}
+.wish-bless{text-align:center !important;color:#C08594 !important;font-weight:700;letter-spacing:1.5px;font-size:14.5px !important;margin-top:20px !important;}
+.sign{text-align:right;font-size:12px;color:#B5A3A0;letter-spacing:1px;margin-top:22px;padding-top:16px;border-top:1px dashed #EFDDDC;}
+.bubble-mask{
+  position:fixed;inset:0;z-index:999;background:rgba(91,75,73,.30);backdrop-filter:blur(5px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:32px;
+  opacity:0;transition:opacity .25s ease;
+}
+.bubble-mask.show{opacity:1;}
+.bubble-card{
+  position:relative;background:#fff;border-radius:30px;padding:28px 24px 22px;
+  max-width:320px;width:100%;text-align:center;
+  box-shadow:0 24px 64px rgba(180,130,130,.32);
+  transform:scale(.78) translateY(16px);
+  transition:transform .34s cubic-bezier(.34,1.56,.64,1);
+}
+.bubble-mask.show .bubble-card{transform:scale(1) translateY(0);}
+.bubble-card::after{
+  content:'';position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);
+  border-left:13px solid transparent;border-right:13px solid transparent;border-top:13px solid #fff;
+}
+.bubble-emoji{font-size:42px;margin-bottom:10px;animation:bob 2.6s ease-in-out infinite;}
+.bubble-text{font-size:15px;line-height:1.9;color:#5B4B49;letter-spacing:.4px;}
+.bubble-sign{font-size:12px;color:#C3AFAC;margin-top:12px;letter-spacing:1px;}
+.bubble-tip{font-size:12px;color:rgba(255,255,255,.9);letter-spacing:2px;}
+.music-btn{
+  position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));
+  z-index:700;width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(10px);
+  box-shadow:0 8px 24px rgba(220,160,170,.32), inset 0 0 0 1.5px rgba(255,255,255,.9);
+  display:grid;place-items:center;font-size:20px;color:#B8A6A3;
+  transition:transform .2s ease, background .25s ease, color .25s ease;
+}
+.music-btn:active{transform:scale(.92);}
+.admin .music-btn{ bottom:calc(76px + env(safe-area-inset-bottom)); }
+.music-btn.playing{background:linear-gradient(135deg,#FFE6EC,#FFE4CF);color:#D46C88;}
+.music-btn .music-note{display:inline-block;line-height:1;font-weight:800;transition:transform .3s ease;}
+.music-btn.playing .music-note{animation:noteSpin 2.8s linear infinite;}
+@keyframes noteSpin{0%{transform:rotate(0);}100%{transform:rotate(360deg);}}
+.admin-bar{
+  display:none;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);z-index:800;
+  background:rgba(255,255,255,.95);border-radius:999px;padding:6px 8px 6px 12px;
+  box-shadow:0 10px 30px rgba(180,140,140,.28);align-items:center;gap:6px;
+  font-size:11px;color:#9B8885;letter-spacing:.5px;backdrop-filter:blur(10px);white-space:nowrap;
+}
+.admin .admin-bar{display:flex;}
+.admin-bar button{
+  border:none;background:linear-gradient(135deg,#FFD9E2,#FFC9A8);
+  color:#fff;font-size:11px;padding:6px 11px;border-radius:999px;
+  font-family:inherit;cursor:pointer;font-weight:600;letter-spacing:.5px;
+}
+.pwd-mask{
+  position:fixed;inset:0;z-index:1000;background:rgba(91,75,73,.34);backdrop-filter:blur(5px);
+  display:flex;align-items:center;justify-content:center;padding:32px;
+}
+.pwd-card{background:#fff;border-radius:26px;padding:24px 22px;width:100%;max-width:300px;box-shadow:0 22px 60px rgba(180,130,130,.3);}
+.pwd-title{font-size:15px;font-weight:700;text-align:center;margin-bottom:18px;color:#5B4B49;letter-spacing:1px;}
+.pwd-input{
+  width:100%;border:2px solid #F3E2E4;border-radius:16px;padding:12px 14px;font-size:15px;
+  font-family:inherit;color:#5B4B49;outline:none;text-align:center;letter-spacing:2px;background:#FFFCFC;
+}
+.pwd-input:focus{border-color:#F7B2C0;}
+.pwd-btns{display:flex;gap:10px;margin-top:16px;}
+.pwd-btn{flex:1;border:none;border-radius:999px;padding:11px;font-family:inherit;font-size:13.5px;cursor:pointer;letter-spacing:1px;background:linear-gradient(135deg,#FFD9E2,#FFC9A8);color:#fff;font-weight:600;}
+.pwd-btn.ghost{background:#F7F1F1;color:#A99896;}
+.shake{animation:shake .4s ease;}
+@keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+@keyframes arrowFloat{0%,100%{transform:translateY(0);opacity:.55;}50%{transform:translateY(-8px);opacity:1;}}
+@keyframes breathe{0%,100%{opacity:.86;transform:translateX(-50%) translateY(0);}50%{opacity:1;transform:translateX(-50%) translateY(-3px);}}
+@keyframes pulseBtn{0%,100%{transform:scale(1);box-shadow:0 10px 28px rgba(247,178,192,.5);}50%{transform:scale(1.04);box-shadow:0 14px 36px rgba(247,178,192,.65);}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,12px);}to{opacity:1;transform:translate(-50%,0);}}
+.toast{
+  position:fixed;left:50%;top:32px;transform:translate(-50%,0);z-index:1200;
+  background:rgba(255,255,255,.96);color:#8B7875;font-size:13px;padding:11px 22px;border-radius:999px;
+  box-shadow:0 10px 30px rgba(180,140,140,.28);animation:toastIn .3s ease;letter-spacing:.5px;backdrop-filter:blur(8px);
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <section class="page cover" id="cover">
+    <div class="cover-inner">
+      <div class="cover-paw">🐾</div>
+      <h1 class="cover-title" id="coverTitle">萌宠守护者</h1>
+      <p class="cover-sub">2026 · 流浪猫狗领养记</p>
+      <div class="cover-stats">
+        <div class="stat"><b>13</b><span>只小家伙</span></div>
+        <div class="divider"></div>
+        <div class="stat"><b>13</b><span>个温暖的家</span></div>
+      </div>
+      <p class="cover-desc">这一年，它们从楼下的角落、车底、楼道，<br>走到了有人等它们回家的窗边。</p>
+      <p class="cover-desc2">谢谢你愿意停下来，看看它们的故事。</p>
+      <button class="start-btn" id="startBtn">轻 点 开 始</button>
+      <div class="swipe-hint"><span>也可以向上滑动</span><div class="arrow">↑</div></div>
+    </div>
+  </section>
+
+  <section class="page heart-page" id="heartPage">
+    <h2 class="heart-title">谢谢你的每一次驻足</h2>
+    <div class="heart-stage" id="heartStage">
+      <img class="love-logo" id="loveLogoImg" alt="毛绒爱心爪印">
+      <div class="love-fallback" id="loveFallback">💗</div>
+    </div>
+    <p class="heart-text">它们被看见、被记住、被领回家，<br>都是因为有你这样的邻居。</p>
+  </section>
+
+  <section class="page wish-page" id="wishPage">
+    <div class="wish-card">
+      <div class="wish-emoji">🐑</div>
+      <h2>写 在 最 后</h2>
+      <p>如果你也在考虑养一只小动物，请先停下来想一想：</p>
+      <p class="wish-strong">它们的一生很短，而你，几乎是它们的全世界。</p>
+      <p>请不要随意弃养。生病、搬家、忙碌、失去耐心——这些都不该成为把它们送回街头的理由。如果实在无力承担，也请帮它们找到一个真正的家，而不是转身离开。</p>
+      <p>同时也请记得，好好照顾自己。按时吃饭，好好睡觉，难过的时候就抱一抱身边的小家伙，它们会比谁都懂你。</p>
+      <p>愿每一个小生命都被温柔以待，愿你也被这个世界温柔以待。</p>
+      <p class="wish-bless">羊年顺遂 · 所遇皆温柔 · 所行化坦途</p>
+      <div class="sign">2026年12月 · 宠宠小分队</div>
+    </div>
+  </section>
+</div>
+
+<audio id="bgmAudio" loop playsinline preload="auto"></audio>
+<button class="music-btn" id="musicBtn" type="button" aria-label="开关背景音乐">
+  <span class="music-note" id="musicNote">♪</span>
+</button>
+
+<div class="admin-bar" id="adminBar">
+  <span>管理 · 换图/换音乐</span>
+  <button id="changeMusicBtn">🎵 换音乐</button>
+  <button id="exitAdmin">退出</button>
+</div>
+
+<script>
+/* ==================================================================
+   一、GitHub 配置（改成你自己的）
+   ================================================================== */
+const GITHUB_USER = 'Girl4ever';
+const GITHUB_REPO = 'Pet-home1';
+const GITHUB_BRANCH = 'main';
+
+const CDN_BASES = [
+  `https://cdn.jsdelivr.net/gh/${GITHUB_USER}/${GITHUB_REPO}@${GITHUB_BRANCH}/`,
+  `https://fastly.jsdelivr.net/gh/${GITHUB_USER}/${GITHUB_REPO}@${GITHUB_BRANCH}/`,
+  `https://gcore.jsdelivr.net/gh/${GITHUB_USER}/${GITHUB_REPO}@${GITHUB_BRANCH}/`,
+  `https://${GITHUB_USER}.github.io/${GITHUB_REPO}/`
+];
+
+/* ==================================================================
+   二、数据
+   ================================================================== */
+const PETS = [
+  { id:'mm',  name:'萌萌',   emoji:'🐱', breed:'橘白猫',       age:'2月龄',
+    before:'2026年9月11日，被居民带进小区，由热心邻居筱娇助养。',
+    after:'预计2026年12月26日被领养 · 通过无锡猫网介绍',
+    imgBefore:'mm-before.jpg', imgAfter:'mm-after.jpg',
+    say:'喵～我有自己的小垫子啦，谢谢你，把冬天变成了春天。' },
+  { id:'xb',  name:'喜宝',   emoji:'🐕', breed:'长毛黑狗',     age:'2月龄',
+    before:'2026年11月23日，出现在50号楼下，无人认领。',
+    after:'2026年11月27日被领养 · 热心邻居落叶',
+    imgBefore:'xb-before.jpg', imgAfter:'xb-after.jpg',
+    say:'汪！我长高了一点点，每天都守在门口等你回家～' },
+  { id:'ld',  name:'老大',   emoji:'🐱', breed:'长毛橘白',     age:'3月龄',
+    before:'A区的亲人流浪猫，见人就凑过来蹭蹭。',
+    after:'2026年12月6日被领养 · 热心邻居晴儿介绍',
+    imgBefore:'ld-before.jpg', imgAfter:'ld-after.jpg',
+    say:'本喵还是那么亲人，只是现在，只黏你一个。' },
+  { id:'bn',  name:'波妞',   emoji:'🐱', breed:'狸白猫',       age:'2月龄',
+    before:'2026年9月11日，躲在车底座下，被带回小区。',
+    after:'2026年11月30日被领养 · 通过宠物医院介绍',
+    imgBefore:'bn-before.jpg', imgAfter:'bn-after.jpg',
+    say:'以前我躲在车底下，现在我躲在你怀里，嘻嘻。' },
+  { id:'kf',  name:'咖啡',   emoji:'🐶', breed:'棕色雪纳瑞',   age:'3月龄',
+    before:'2026年10月29日，出现在42号楼道，无人认领。',
+    after:'2026年10月29日被领养 · 热心邻居阿蔡',
+    imgBefore:'kf-before.jpg', imgAfter:'kf-after.jpg',
+    say:'我的胡子又长长了，你说我像不像个小老头？汪！' },
+  { id:'wm1', name:'无名',   emoji:'🐱', breed:'蓝猫',         age:'2月龄',
+    before:'2026年10月24日，出现在47号楼下，无人认领。',
+    after:'2026年10月25日被领养 · 热心顺丰小哥',
+    imgBefore:'wm1-before.jpg', imgAfter:'wm1-after.jpg',
+    say:'我学会追自己的尾巴啦，转给你看，你笑我就开心。' },
+  { id:'mt',  name:'馒头',   emoji:'🐱', breed:'长毛银渐层',   age:'成年',
+    before:'2026年4月12日误入捕猫笼，断尾被，治疗静养。',
+    after:'2026年10月1日被领养 · 热心邻居可气头介绍',
+    imgBefore:'mt-before.jpg', imgAfter:'mt-after.jpg',
+    say:'我的毛重新长出来啦，软软的，来摸摸我呀～' },
+  { id:'wm2', name:'无名',   emoji:'🐕', breed:'中华田园犬',   age:'2月龄',
+    before:'2026年6月20日，出现在小区广场，黄色的，小小的。',
+    after:'2026年6月22日被领养 · 47号热心邻居',
+    imgBefore:'wm2-before.jpg', imgAfter:'wm2-after.jpg',
+    say:'我跑得可快了，可是每跑几步，都会回头看看你还在不在。' },
+  { id:'pf',  name:'泡芙',   emoji:'🐱', breed:'三花猫',       age:'2月龄',
+    before:'2026年5月1日，在小区西门发现，几个小时无人认领。',
+    after:'2026年6月19日被领养 · 星星领养人（二胎）',
+    imgBefore:'pf-before.jpg', imgAfter:'pf-after.jpg',
+    say:'我有家啦，还有一个哥哥，我们睡同一个窝哦。' },
+  { id:'tt',  name:'团团',   emoji:'🐱', breed:'橘猫',         age:'2月龄',
+    before:'2026年5月31日救于蠡湖大桥外侧，放归后，又被神秘力量带回小区。',
+    after:'2026年5月31日被领养 · 热心邻居晴儿介绍',
+    imgBefore:'tt-before.jpg', imgAfter:'tt-after.jpg',
+    say:'我绕了好大一圈，最后发现，最好的地方是你家门口。' },
+  { id:'hs',  name:'花生',   emoji:'🐱', breed:'狸猫',         age:'3月龄',
+    before:'2026年3月14日由热心邻居羊羊从鼋头渚带回。右腿结痂，检查发现空腔并化脓，经治疗静养。',
+    after:'2026年5月6日被领养 · 47号热心邻居',
+    imgBefore:'hs-before.jpg', imgAfter:'hs-after.jpg',
+    say:'我的腿好啦！现在能跳上窗台晒太阳，谢谢你没有放弃我。' },
+  { id:'xh',  name:'小黑',   emoji:'🐕', breed:'中华田园犬',   age:'5月龄',
+    before:'2026年2月1日，出现在小区，无人认领。',
+    after:'2026年2月13日被领养 · 俊发热心邻居介绍',
+    imgBefore:'xh-before.jpg', imgAfter:'xh-after.jpg',
+    say:'我学会等你下班啦，钥匙一响，我就知道是你回来了。' },
+  { id:'qlh', name:'齐刘海儿', emoji:'🐱', breed:'狸白',       age:'3月龄',
+    before:'广场上的亲人小猫，头顶一撮刘海儿很显眼。',
+    after:'2026年1月13日被领养 · 热心邻居三宝介绍',
+    imgBefore:'qlh-before.jpg', imgAfter:'qlh-after.jpg',
+    say:'我的刘海儿好不好看？以后我只对你一个人撒娇。' }
+];
+
+const PASS_CODE = '112,101,116,50,48,50,54';
+
+/* ==================================================================
+   三、本地存储
+   ================================================================== */
+const Store = {
+  db:null, lsKey:'petHome_photos_v1', _initPromise:null,
+  init(){
+    if(this._initPromise) return this._initPromise;
+    this._initPromise = (async ()=>{
+      try{
+        this.db = await new Promise((res,rej)=>{
+          const req = indexedDB.open('petHomeDB', 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if(!db.objectStoreNames.contains('photos')) db.createObjectStore('photos');
+          };
+          req.onsuccess = () => res(req.result);
+          req.onerror   = () => rej(req.error);
+        });
+      }catch(e){ this.db = null; }
+    })();
+    return this._initPromise;
+  },
+  async getAll(){
+    if(this.db){
+      return new Promise(res=>{
+        const out = {};
+        try{
+          const tx = this.db.transaction('photos','readonly');
+          const cur = tx.objectStore('photos').openCursor();
+          cur.onsuccess = e => {
+            const c = e.target.result;
+            if(c){ if(c.key !== '__bgm__') out[c.key] = c.value; c.continue(); }
+            else res(out);
+          };
+          cur.onerror = () => res(out);
+        }catch(e){ res(out); }
+      });
+    }
+    try{ return JSON.parse(localStorage.getItem(this.lsKey) || '{}'); }
+    catch(e){ return {}; }
+  },
+  async set(key, value){
+    if(this.db){
+      await new Promise((res,rej)=>{
+        const tx = this.db.transaction('photos','readwrite');
+        tx.objectStore('photos').put(value, key);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+        tx.onabort = () => rej(tx.error);
+      });
+    }else{
+      const all = await this.getAll();
+      all[key] = value;
+      localStorage.setItem(this.lsKey, JSON.stringify(all));
+    }
+  },
+  async getRaw(key){
+    if(!this.db) return null;
+    return new Promise(res=>{
+      try{
+        const tx = this.db.transaction('photos','readonly');
+        const req = tx.objectStore('photos').get(key);
+        req.onsuccess = ()=> res(req.result || null);
+        req.onerror = ()=> res(null);
+      }catch(e){ res(null); }
+    });
+  },
+  async setRaw(key, value){
+    if(!this.db) throw new Error('IndexedDB not available');
+    await new Promise((res,rej)=>{
+      const tx = this.db.transaction('photos','readwrite');
+      tx.objectStore('photos').put(value, key);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error);
+    });
+  }
+};
+
+/* ==================================================================
+   四、全局
+   ================================================================== */
+const app = document.getElementById('app');
+let photos = {};
+
+/* ==================================================================
+   五、构建页面
+   ================================================================== */
+function buildPetPage(pet, stage){
+  const isBefore = stage === 'before';
+  const sec = document.createElement('section');
+  sec.className = 'page pet-page';
+  sec.id = `${pet.id}-${stage}`;
+  sec.innerHTML = `
+    <div class="card">
+      <div class="card-top">
+        <div class="avatar">${pet.emoji}</div>
+        <div class="card-title">
+          <h2>${pet.name}</h2>
+          <div class="chips">
+            <span class="chip">${pet.breed}</span>
+            <span class="chip">${pet.age}</span>
+          </div>
+        </div>
+        <div class="stage-badge">${isBefore ? '领养前' : '领养后'}</div>
+      </div>
+      <div class="photo-box"
+           data-key="${pet.id}-${stage}"
+           data-pet="${pet.id}"
+           data-stage="${stage}">
+        <img alt="${pet.name}${isBefore ? '领养前' : '领养后'}的照片">
+        <div class="photo-empty">
+          <div class="pe-emoji">${pet.emoji}</div>
+          <div class="pe-text">照片准备中…</div>
+        </div>
+        <div class="photo-tip">${isBefore ? '轻点照片 → 看看领养后的样子' : '轻点照片 → 和它说说话'}</div>
+        <button class="upload-btn" data-key="${pet.id}-${stage}">📷 换图</button>
+      </div>
+      <div class="story">
+        <p>${isBefore ? pet.before : pet.after}</p>
+      </div>
+    </div>
+  `;
+  return sec;
+}
+
+function buildAllPages(){
+  const heartPage = document.getElementById('heartPage');
+  PETS.forEach(pet=>{
+    app.insertBefore(buildPetPage(pet,'before'), heartPage);
+    app.insertBefore(buildPetPage(pet,'after'),  heartPage);
+  });
+}
+
+/* ==================================================================
+   六、图片并发加载，到达即显示
+   ================================================================== */
+function buildPhotoCandidates(pet, stage){
+  const key = pet.id + '-' + stage;
+  const list = [];
+  const add = p => { if(p && !list.includes(p)) list.push(p); };
+  if(photos[key]) add(photos[key]);
+  const base = stage === 'before' ? pet.imgBefore : pet.imgAfter;
+  CDN_BASES.forEach(cdn => add(cdn + base));
+  const noExt = base.replace(/\.[^.]+$/, '');
+  ['.jpeg','.png','.webp','.JPG','.PNG'].forEach(ext=>{
+    CDN_BASES.forEach(cdn => add(cdn + noExt + ext));
+  });
+  return list;
+}
+
+function loadPhotoBox(box){
+  if(!box || box.dataset.loaded === '1' || box.dataset.loading === '1') return;
+  box.dataset.loading = '1';
+  const petId = box.dataset.pet;
+  const stage = box.dataset.stage;
+  const pet = PETS.find(p => p.id === petId);
+  if(!pet){ box.dataset.loading = ''; return; }
+
+  const img = box.querySelector('img');
+  const list = buildPhotoCandidates(pet, stage);
+  let idx = 0;
+
+  const tryNext = ()=>{
+    if(idx >= list.length){
+      box.dataset.loading = '';
+      return;
+    }
+    const src = list[idx++];
+    const probe = new Image();
+    probe.onload = ()=>{
+      /* 用同一 URL,浏览器缓存命中,直接赋值即时显示 */
+      img.onload = ()=>{
+        box.classList.add('has-photo');
+        box.dataset.loading = '';
+      };
+      img.onerror = ()=>{
+        box.classList.remove('has-photo');
+        tryNext();
+      };
+      img.src = src;
+      if(img.complete && img.naturalWidth > 0){
+        box.classList.add('has-photo');
+        box.dataset.loading = '';
+      }
+    };
+    probe.onerror = ()=>{ tryNext(); };
+    probe.src = src;
+  };
+  tryNext();
+}
+
+function loadAllPhotos(){
+  document.querySelectorAll('.photo-box').forEach(box=> loadPhotoBox(box));
+}
+
+/* ==================================================================
+   七、爱心 Logo（多 CDN）
+   ================================================================== */
+function initHeartLogo(){
+  const img = document.getElementById('loveLogoImg');
+  const fallback = document.getElementById('loveFallback');
+  if(!img) return;
+  const names = ['heart-logo.jpg','heart-logo.jpeg','heart-logo.png','heart-logo.webp','heart-logo.JPG','heart-logo.PNG'];
+  const candidates = [];
+  names.forEach(n => CDN_BASES.forEach(cdn => candidates.push(cdn + n)));
+  let idx = 0;
+  const tryNext = ()=>{
+    if(idx >= candidates.length){
+      img.style.display = 'none';
+      if(fallback) fallback.style.display = 'block';
+      return;
+    }
+    img.src = candidates[idx++];
+  };
+  img.onload = ()=>{
+    img.style.display = 'block';
+    if(fallback) fallback.style.display = 'none';
+  };
+  img.onerror = tryNext;
+  tryNext();
+}
+
+/* ==================================================================
+   八、背景音乐（多 CDN）
+   ================================================================== */
+const bgmAudio = document.getElementById('bgmAudio');
+const musicBtn = document.getElementById('musicBtn');
+const musicNote = document.getElementById('musicNote');
+let musicTriggeredByScroll = false;
+
+const MUSIC_NAMES = ['bgm.mp3','bgm.m4a','bgm.ogg','bgm.wav','music.mp3'];
+const MUSIC_URLS = [];
+MUSIC_NAMES.forEach(n => CDN_BASES.forEach(cdn => MUSIC_URLS.push(cdn + n)));
+
+let musicIdx = 0;
+let musicFailed = false;
+let usingLocalMusic = false;
+let musicBlobUrl = null;
+let wantsPlay = false;
+
+function updateMusicUI(){
+  if(!musicBtn || !musicNote) return;
+  const playing = bgmAudio && !bgmAudio.paused && !bgmAudio.ended;
+  musicBtn.classList.toggle('playing', playing);
+  musicNote.textContent = playing ? '♫' : '♪';
+}
+
+function tryNextMusic(){
+  if(usingLocalMusic) return;
+  if(musicIdx >= MUSIC_URLS.length){ musicFailed = true; updateMusicUI(); return; }
+  const cand = MUSIC_URLS[musicIdx++];
+  bgmAudio.src = cand;
+  bgmAudio.load();
+  if(wantsPlay) bgmAudio.play().catch(()=>{});
+}
+
+function tryPlayMusic(){
+  if(musicFailed && !usingLocalMusic){
+    toast('请把 bgm.mp3 上传到仓库，或管理里换本机音乐～');
+    return;
+  }
+  if(!bgmAudio.src){ wantsPlay = true; tryNextMusic(); return; }
+  wantsPlay = true;
+  bgmAudio.play().catch(()=>{});
+}
+
+function toggleMusic(){
+  if(!bgmAudio.src){ tryPlayMusic(); return; }
+  if(bgmAudio.paused) tryPlayMusic();
+  else { wantsPlay = false; bgmAudio.pause(); updateMusicUI(); }
+}
+
+function pickMusic(){
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'audio/*'; input.style.display = 'none';
+  document.body.appendChild(input);
+  setTimeout(()=>{ if(input.parentNode) input.remove(); }, 120000);
+  input.onchange = async ()=>{
+    const file = input.files && input.files[0];
+    if(input.parentNode) input.remove();
+    if(!file) return;
+    if(file.size > 25*1024*1024){ toast('音频太大，建议 20MB 以内～'); return; }
+    try{
+      if(musicBlobUrl){ URL.revokeObjectURL(musicBlobUrl); musicBlobUrl = null; }
+      musicBlobUrl = URL.createObjectURL(file);
+      usingLocalMusic = true;
+      musicFailed = false;
+      bgmAudio.src = musicBlobUrl;
+      bgmAudio.load();
+      try{ await Store.setRaw('__bgm__', file); }catch(e){}
+      wantsPlay = true;
+      bgmAudio.play().catch(()=>{});
+      toast('本地音乐已切换 🎵（仅本机）');
+    }catch(err){ toast('音频没读成功，换一段试试～'); }
+  };
+  input.click();
+}
+
+function initMusic(){
+  if(!bgmAudio || !musicBtn) return;
+  bgmAudio.volume = 0.55;
+  bgmAudio.loop = true;
+  musicBtn.addEventListener('click', toggleMusic);
+  bgmAudio.addEventListener('playing', updateMusicUI);
+  bgmAudio.addEventListener('pause', updateMusicUI);
+  bgmAudio.addEventListener('ended', updateMusicUI);
+  bgmAudio.addEventListener('canplay', ()=>{
+    musicFailed = false;
+    if(wantsPlay && bgmAudio.paused) bgmAudio.play().catch(()=>{});
+  });
+  bgmAudio.addEventListener('error', ()=>{
+    if(usingLocalMusic){ usingLocalMusic = false; musicIdx = 0; tryNextMusic(); }
+    else tryNextMusic();
+    updateMusicUI();
+  });
+  tryNextMusic();
+  Store.init().then(async ()=>{
+    const saved = await Store.getRaw('__bgm__');
+    if(saved){
+      if(musicBlobUrl) URL.revokeObjectURL(musicBlobUrl);
+      musicBlobUrl = URL.createObjectURL(saved);
+      usingLocalMusic = true;
+      musicFailed = false;
+      bgmAudio.src = musicBlobUrl;
+      bgmAudio.load();
+      if(wantsPlay) bgmAudio.play().catch(()=>{});
+    }
+  }).catch(()=>{});
+  updateMusicUI();
+}
+
+function handleMusicScroll(){
+  if(musicTriggeredByScroll) return;
+  if(app.scrollTop > 20){
+    musicTriggeredByScroll = true;
+    tryPlayMusic();
+  }
+}
+
+/* ==================================================================
+   九、压缩、管理模式换图
+   ================================================================== */
+function compressImage(file, maxSide = 1080, quality = 0.78){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read error'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('image error'));
+      img.onload = () => {
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        try{ resolve(canvas.toDataURL('image/jpeg', quality)); }
+        catch(e){ reject(e); }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function pickPhoto(key){
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*'; input.style.display = 'none';
+  document.body.appendChild(input);
+  setTimeout(()=>{ if(input.parentNode) input.remove(); }, 120000);
+  input.onchange = async ()=>{
+    const file = input.files && input.files[0];
+    if(input.parentNode) input.remove();
+    if(!file) return;
+    try{
+      const dataUrl = await compressImage(file);
+      await Store.set(key, dataUrl);
+      photos[key] = dataUrl;
+      const box = document.querySelector(`.photo-box[data-key="${key}"]`);
+      if(box){
+        const img = box.querySelector('img');
+        box.dataset.loaded = '1';
+        box.dataset.loading = '';
+        img.onload = ()=> box.classList.add('has-photo');
+        img.onerror = ()=> box.classList.remove('has-photo');
+        img.src = dataUrl;
+        if(img.complete && img.naturalWidth > 0) box.classList.add('has-photo');
+      }
+      toast('照片已保存 ✨');
+    }catch(err){ toast('这张照片没读成功，换一张试试～'); }
+  };
+  input.click();
+}
+
+/* ==================================================================
+   十、撒娇气泡、提示、管理
+   ================================================================== */
+function showBubble(petId){
+  const pet = PETS.find(p => p.id === petId);
+  if(!pet) return;
+  const mask = document.createElement('div');
+  mask.className = 'bubble-mask';
+  mask.innerHTML = `
+    <div class="bubble-card">
+      <div class="bubble-emoji">${pet.emoji}</div>
+      <div class="bubble-text">${pet.say}</div>
+      <div class="bubble-sign">—— ${pet.name}</div>
+    </div>
+    <div class="bubble-tip">轻点任意处，摸摸它</div>
+  `;
+  document.body.appendChild(mask);
+  requestAnimationFrame(()=> mask.classList.add('show'));
+  const close = ()=>{ mask.classList.remove('show'); setTimeout(()=> mask.remove(), 260); };
+  mask.addEventListener('click', close);
+}
+
+let toastTimer = null;
+function toast(msg){
+  const old = document.querySelector('.toast');
+  if(old) old.remove();
+  if(toastTimer) clearTimeout(toastTimer);
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  toastTimer = setTimeout(()=> el.remove(), 2400);
+}
+
+function enterAdmin(){ document.body.classList.add('admin'); toast('已进入管理模式 🔓'); }
+function exitAdmin(){ document.body.classList.remove('admin'); toast('已退出管理模式'); }
+
+function askPassword(){
+  const mask = document.createElement('div');
+  mask.className = 'pwd-mask';
+  mask.innerHTML = `
+    <div class="pwd-card">
+      <div class="pwd-title">🔐 管理员验证</div>
+      <input class="pwd-input" type="password" placeholder="请输入管理密码"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <div class="pwd-btns">
+        <button class="pwd-btn ghost" data-act="cancel">取消</button>
+        <button class="pwd-btn" data-act="ok">确认</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(mask);
+  const input = mask.querySelector('.pwd-input');
+  const card  = mask.querySelector('.pwd-card');
+  setTimeout(()=> input.focus(), 320);
+  const check = ()=>{
+    const code = Array.from(input.value).map(c=>c.charCodeAt(0)).join(',');
+    if(code === PASS_CODE){ mask.remove(); enterAdmin(); }
+    else{
+      input.value = '';
+      input.placeholder = '密码不对，再试一次';
+      card.classList.add('shake');
+      setTimeout(()=> card.classList.remove('shake'), 420);
+    }
+  };
+  mask.querySelector('[data-act="cancel"]').onclick = ()=> mask.remove();
+  mask.querySelector('[data-act="ok"]').onclick = check;
+  input.addEventListener('keydown', e => { if(e.key === 'Enter') check(); });
+}
+
+/* ==================================================================
+   十一、事件绑定
+   ================================================================== */
+function bindEvents(){
+  app.addEventListener('click', e=>{
+    const up = e.target.closest('.upload-btn');
+    if(up){ e.stopPropagation(); pickPhoto(up.dataset.key); return; }
+    const box = e.target.closest('.photo-box');
+    if(!box) return;
+    const stage = box.dataset.stage;
+    const petId = box.dataset.pet;
+    if(stage === 'before'){
+      const target = document.getElementById(petId + '-after');
+      if(target) target.scrollIntoView({ behavior:'smooth', block:'start' });
+    }else{
+      showBubble(petId);
+    }
+  });
+
+  const startBtn = document.getElementById('startBtn');
+  if(startBtn){
+    startBtn.addEventListener('click', ()=>{
+      tryPlayMusic();
+      const first = document.getElementById(PETS[0].id + '-before');
+      if(first) first.scrollIntoView({ behavior:'smooth', block:'start' });
+    });
+  }
+
+  app.addEventListener('scroll', handleMusicScroll, { passive: true });
+  app.addEventListener('touchmove', ()=>{
+    if(app.scrollTop > 5) handleMusicScroll();
+  }, { passive: true });
+
+  const titleEl = document.getElementById('coverTitle');
+  let lpTimer = null;
+  const startLP = ()=>{ if(lpTimer) clearTimeout(lpTimer); lpTimer = setTimeout(()=>{ lpTimer = null; askPassword(); }, 1200); };
+  const cancelLP = ()=>{ if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; } };
+  titleEl.addEventListener('pointerdown', startLP);
+  titleEl.addEventListener('pointerup', cancelLP);
+  titleEl.addEventListener('pointerleave', cancelLP);
+  titleEl.addEventListener('pointercancel', cancelLP);
+  titleEl.addEventListener('contextmenu', e=> e.preventDefault());
+
+  document.getElementById('exitAdmin').addEventListener('click', exitAdmin);
+  const changeMusicBtn = document.getElementById('changeMusicBtn');
+  if(changeMusicBtn) changeMusicBtn.addEventListener('click', pickMusic);
+}
+
+/* ==================================================================
+   十二、初始化：立即渲染，后台并发加载
+   ================================================================== */
+function init(){
+  buildAllPages();
+  bindEvents();
+  initHeartLogo();
+  initMusic();
+
+  /* 读本地管理图，读到立即替换，读不到不影响 */
+  Store.init().then(()=> Store.getAll()).then(data=>{
+    if(data && Object.keys(data).length > 0){
+      photos = data;
+    }
+    loadAllPhotos();
+  }).catch(()=>{
+    loadAllPhotos();
+  });
+}
+
+init();
+</script>
+</body>
+</html>
