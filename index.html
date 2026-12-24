@@ -273,12 +273,12 @@ body{
       <div class="wish-emoji">🐑</div>
       <h2>写 在 最 后</h2>
       <p>如果你也在考虑养一只小动物，请先停下来想一想：</p>
-      <p class="wish-strong">它们的一生很短，而你，几乎是它们的全世界。</p>
+      <p class="wish-strong">它的一生很短，而你，几乎是它们的全世界。</p>
       <p>请不要随意弃养。生病、搬家、忙碌、失去耐心——这些都不该成为把它们送回街头的理由。如果实在无力承担，也请帮它们找到一个真正的家，而不是转身离开。</p>
       <p>同时也请记得，好好照顾自己。按时吃饭，好好睡觉，难过的时候就抱一抱身边的小家伙，它们会比谁都懂你。</p>
-      <p>愿每一个小生命都被温柔以待，愿你也被这个世界温柔以待。</p>
-      <p class="wish-bless">羊年顺遂 · 所遇皆温柔 · 所行化坦途</p>
-      <div class="sign">2026年12月 · 宠宠小分队</div>
+      <p>愿每一个小生命都被温柔以待，愿你也被这个世界温柔拥抱。</p>
+      <p class="wish-bless">祝羊年顺遂 · 所遇皆温柔 · 所行化坦途</p>
+      <div class="sign">2026年12月 · 萌宠守护者</div>
     </div>
   </section>
 </div>
@@ -313,27 +313,27 @@ const CDN_BASES = [
    二、数据
    ================================================================== */
 const PETS = [
-  { id:'mm',  name:'萌萌',   emoji:'🐱', breed:'橘白猫',       age:'2月龄',
+  { id:'mm',  name:'萌萌',   emoji:'🐱', breed:'橘白弟弟',       age:'2月龄',
     before:'2026年9月11日，被居民带进小区，由热心邻居筱娇助养。',
     after:'预计2026年12月26日被领养 · 通过无锡猫网介绍',
     imgBefore:'mm-before.jpg', imgAfter:'mm-after.jpg',
     say:'喵～我有自己的小垫子啦，谢谢你，把冬天变成了春天。' },
-  { id:'xb',  name:'喜宝',   emoji:'🐕', breed:'长毛黑狗',     age:'2月龄',
+  { id:'xb',  name:'喜宝',   emoji:'🐕', breed:'白领带黑脸弟弟',     age:'2月龄',
     before:'2026年11月23日，出现在50号楼下，无人认领。',
     after:'2026年11月27日被领养 · 热心邻居落叶',
     imgBefore:'xb-before.jpg', imgAfter:'xb-after.jpg',
     say:'汪！我长高了一点点，每天都守在门口等你回家～' },
-  { id:'ld',  name:'老大',   emoji:'🐱', breed:'长毛橘白',     age:'3月龄',
+  { id:'ld',  name:'老大',   emoji:'🐱', breed:'长毛橘白弟弟',     age:'3月龄',
     before:'A区的亲人流浪猫，见人就凑过来蹭蹭。',
     after:'2026年12月6日被领养 · 热心邻居晴儿介绍',
     imgBefore:'ld-before.jpg', imgAfter:'ld-after.jpg',
     say:'本喵还是那么亲人，只是现在，只黏你一个。' },
-  { id:'bn',  name:'波妞',   emoji:'🐱', breed:'狸白猫',       age:'2月龄',
+  { id:'bn',  name:'波妞',   emoji:'🐱', breed:'狸白妹妹',       age:'2月龄',
     before:'2026年9月11日，躲在车底座下，被带回小区。',
     after:'2026年11月30日被领养 · 通过宠物医院介绍',
     imgBefore:'bn-before.jpg', imgAfter:'bn-after.jpg',
     say:'以前我躲在车底下，现在我躲在你怀里，嘻嘻。' },
-  { id:'kf',  name:'咖啡',   emoji:'🐶', breed:'棕色雪纳瑞',   age:'3月龄',
+  { id:'kf',  name:'咖啡',   emoji:'🐶', breed:'棕色雪纳瑞弟弟',   age:'3月龄',
     before:'2026年10月29日，出现在42号楼道，无人认领。',
     after:'2026年10月29日被领养 · 热心邻居阿蔡',
     imgBefore:'kf-before.jpg', imgAfter:'kf-after.jpg',
@@ -343,9 +343,9 @@ const PETS = [
     after:'2026年10月25日被领养 · 热心顺丰小哥',
     imgBefore:'wm1-before.jpg', imgAfter:'wm1-after.jpg',
     say:'我学会追自己的尾巴啦，转给你看，你笑我就开心。' },
-  { id:'mt',  name:'馒头',   emoji:'🐱', breed:'长毛银渐层',   age:'成年',
-    before:'2026年4月12日误入捕猫笼，断尾被，治疗静养。',
-    after:'2026年10月1日被领养 · 热心邻居可气头介绍',
+  { id:'mt',  name:'馒头',   emoji:'🐱', breed:'长毛银渐层弟弟',   age:'成年',
+    before:'2026年4月12日误入捕猫笼，断尾，治疗静养。',
+    after:'2026年10月1日被领养 · 由热心邻居可气头介绍',
     imgBefore:'mt-before.jpg', imgAfter:'mt-after.jpg',
     say:'我的毛重新长出来啦，软软的，来摸摸我呀～' },
   { id:'wm2', name:'无名',   emoji:'🐕', breed:'中华田园犬',   age:'2月龄',
@@ -353,31 +353,27 @@ const PETS = [
     after:'2026年6月22日被领养 · 47号热心邻居',
     imgBefore:'wm2-before.jpg', imgAfter:'wm2-after.jpg',
     say:'我跑得可快了，可是每跑几步，都会回头看看你还在不在。' },
-  { id:'pf',  name:'泡芙',   emoji:'🐱', breed:'三花猫',       age:'2月龄',
+  { id:'pf',  name:'泡芙',   emoji:'🐱', breed:'三花猫妹妹',       age:'2月龄',
     before:'2026年5月1日，在小区西门发现，几个小时无人认领。',
     after:'2026年6月19日被领养 · 星星领养人（二胎）',
     imgBefore:'pf-before.jpg', imgAfter:'pf-after.jpg',
     say:'我有家啦，还有一个哥哥，我们睡同一个窝哦。' },
-  { id:'tt',  name:'团团',   emoji:'🐱', breed:'橘猫',         age:'2月龄',
+  { id:'tt',  name:'团团',   emoji:'🐱', breed:'橘猫弟弟',         age:'2月龄',
     before:'2026年5月31日救于蠡湖大桥外侧，放归后，又被神秘力量带回小区。',
     after:'2026年5月31日被领养 · 热心邻居晴儿介绍',
     imgBefore:'tt-before.jpg', imgAfter:'tt-after.jpg',
     say:'我绕了好大一圈，最后发现，最好的地方是你家门口。' },
-  { id:'hs',  name:'花生',   emoji:'🐱', breed:'狸猫',         age:'3月龄',
+  { id:'hs',  name:'花生',   emoji:'🐱', breed:'狸猫妹妹',         age:'3月龄',
     before:'2026年3月14日由热心邻居羊羊从鼋头渚带回。右腿结痂，检查发现空腔并化脓，经治疗静养。',
     after:'2026年5月6日被领养 · 47号热心邻居',
     imgBefore:'hs-before.jpg', imgAfter:'hs-after.jpg',
     say:'我的腿好啦！现在能跳上窗台晒太阳，谢谢你没有放弃我。' },
-  { id:'xh',  name:'小黑',   emoji:'🐕', breed:'中华田园犬',   age:'5月龄',
+  { id:'xh',  name:'小黑',   emoji:'🐕', breed:'中华田园犬弟弟',   age:'5月龄',
     before:'2026年2月1日，出现在小区，无人认领。',
     after:'2026年2月13日被领养 · 俊发热心邻居介绍',
     imgBefore:'xh-before.jpg', imgAfter:'xh-after.jpg',
     say:'我学会等你下班啦，钥匙一响，我就知道是你回来了。' },
-  { id:'qlh', name:'齐刘海儿', emoji:'🐱', breed:'狸白',       age:'3月龄',
-    before:'广场上的亲人小猫，头顶一撮刘海儿很显眼。',
-    after:'2026年1月13日被领养 · 热心邻居三宝介绍',
-    imgBefore:'qlh-before.jpg', imgAfter:'qlh-after.jpg',
-    say:'我的刘海儿好不好看？以后我只对你一个人撒娇。' }
+  
 ];
 
 const PASS_CODE = '112,101,116,50,48,50,54';
