@@ -296,13 +296,15 @@ body{
 
 <script>
 /* ==================================================================
-   一、GitHub 配置（改成你自己的）
+   一、GitHub 配置
    ================================================================== */
 const GITHUB_USER = 'Girl4ever';
 const GITHUB_REPO = 'Pet-home1';
 const GITHUB_BRANCH = 'main';
 
+/* 国内节点优先，其余作为兜底 */
 const CDN_BASES = [
+  `https://jsd.onmicrosoft.cn/gh/${GITHUB_USER}/${GITHUB_REPO}@${GITHUB_BRANCH}/`,
   `https://cdn.jsdelivr.net/gh/${GITHUB_USER}/${GITHUB_REPO}@${GITHUB_BRANCH}/`,
   `https://fastly.jsdelivr.net/gh/${GITHUB_USER}/${GITHUB_REPO}@${GITHUB_BRANCH}/`,
   `https://gcore.jsdelivr.net/gh/${GITHUB_USER}/${GITHUB_REPO}@${GITHUB_BRANCH}/`,
@@ -373,7 +375,6 @@ const PETS = [
     after:'2026年2月13日被领养 · 通过隔壁小区热心邻居介绍',
     imgBefore:'xh-before.jpg', imgAfter:'xh-after.jpg',
     say:'我学会等你下班啦，钥匙一响，我就知道是你回来了。' },
-  
 ];
 
 const PASS_CODE = '112,101,116,50,48,50,54';
@@ -488,7 +489,7 @@ function buildPetPage(pet, stage){
            data-key="${pet.id}-${stage}"
            data-pet="${pet.id}"
            data-stage="${stage}">
-        <img alt="${pet.name}${isBefore ? '领养前' : '领养后'}的照片">
+        <img alt="${pet.name}${isBefore ? '领养前' : '领养后'}的照片" decoding="async" fetchpriority="high">
         <div class="photo-empty">
           <div class="pe-emoji">${pet.emoji}</div>
           <div class="pe-text">照片准备中…</div>
@@ -513,25 +514,30 @@ function buildAllPages(){
 }
 
 /* ==================================================================
-   六、图片并发加载，到达即显示
+   六、图片：国内 CDN 优先，直接 img.src，超时快速换源
    ================================================================== */
 function buildPhotoCandidates(pet, stage){
   const key = pet.id + '-' + stage;
   const list = [];
   const add = p => { if(p && !list.includes(p)) list.push(p); };
+
   if(photos[key]) add(photos[key]);
+
   const base = stage === 'before' ? pet.imgBefore : pet.imgAfter;
+  /* 先把所有 CDN 的原始 .jpg 排前面，避免在一个 CDN 上反复试扩展名 */
   CDN_BASES.forEach(cdn => add(cdn + base));
+
   const noExt = base.replace(/\.[^.]+$/, '');
-  ['.jpeg','.png','.webp','.JPG','.PNG'].forEach(ext=>{
-    CDN_BASES.forEach(cdn => add(cdn + noExt + ext));
-  });
+  CDN_BASES.forEach(cdn => add(cdn + noExt + '.png'));
+  CDN_BASES.forEach(cdn => add(cdn + noExt + '.JPG'));
+
   return list;
 }
 
 function loadPhotoBox(box){
   if(!box || box.dataset.loaded === '1' || box.dataset.loading === '1') return;
   box.dataset.loading = '1';
+
   const petId = box.dataset.pet;
   const stage = box.dataset.stage;
   const pet = PETS.find(p => p.id === petId);
@@ -541,32 +547,52 @@ function loadPhotoBox(box){
   const list = buildPhotoCandidates(pet, stage);
   let idx = 0;
 
-  const tryNext = ()=>{
-    if(idx >= list.length){
-      box.dataset.loading = '';
-      return;
+  const finish = (ok)=>{
+    box.dataset.loading = '';
+    if(ok){
+      box.classList.add('has-photo');
+      box.dataset.loaded = '1';
+    }else{
+      box.classList.remove('has-photo');
     }
-    const src = list[idx++];
-    const probe = new Image();
-    probe.onload = ()=>{
-      /* 用同一 URL,浏览器缓存命中,直接赋值即时显示 */
-      img.onload = ()=>{
-        box.classList.add('has-photo');
-        box.dataset.loading = '';
-      };
-      img.onerror = ()=>{
-        box.classList.remove('has-photo');
-        tryNext();
-      };
-      img.src = src;
-      if(img.complete && img.naturalWidth > 0){
-        box.classList.add('has-photo');
-        box.dataset.loading = '';
-      }
-    };
-    probe.onerror = ()=>{ tryNext(); };
-    probe.src = src;
   };
+
+  const tryNext = ()=>{
+    if(idx >= list.length){ finish(false); return; }
+    const src = list[idx++];
+    let settled = false;
+
+    const timer = setTimeout(()=>{
+      if(settled) return;
+      settled = true;
+      img.onload = null;
+      img.onerror = null;
+      tryNext();
+    }, 900); /* 主 CDN 900ms 没出图就换下一个源 */
+
+    img.onload = ()=>{
+      if(settled) return;
+      settled = true;
+      clearTimeout(timer);
+      finish(true);
+    };
+    img.onerror = ()=>{
+      if(settled) return;
+      settled = true;
+      clearTimeout(timer);
+      tryNext();
+    };
+
+    img.src = src;
+
+    if(img.complete && img.naturalWidth > 0){
+      if(settled) return;
+      settled = true;
+      clearTimeout(timer);
+      finish(true);
+    }
+  };
+
   tryNext();
 }
 
@@ -574,16 +600,66 @@ function loadAllPhotos(){
   document.querySelectorAll('.photo-box').forEach(box=> loadPhotoBox(box));
 }
 
+function applyLocalPhoto(key){
+  const box = document.querySelector(`.photo-box[data-key="${key}"]`);
+  if(!box) return;
+  const src = photos[key];
+  if(!src) return;
+
+  const img = box.querySelector('img');
+  let settled = false;
+  const timer = setTimeout(()=>{
+    if(settled) return;
+    settled = true;
+    img.onload = null;
+    img.onerror = null;
+    box.dataset.loading = '';
+    box.dataset.loaded = '';
+    loadPhotoBox(box);
+  }, 900);
+
+  img.onload = ()=>{
+    if(settled) return;
+    settled = true;
+    clearTimeout(timer);
+    box.classList.add('has-photo');
+    box.dataset.loaded = '1';
+    box.dataset.loading = '';
+  };
+  img.onerror = ()=>{
+    if(settled) return;
+    settled = true;
+    clearTimeout(timer);
+    box.dataset.loading = '';
+    box.dataset.loaded = '';
+    loadPhotoBox(box);
+  };
+  img.src = src;
+
+  if(img.complete && img.naturalWidth > 0){
+    if(settled) return;
+    settled = true;
+    clearTimeout(timer);
+    box.classList.add('has-photo');
+    box.dataset.loaded = '1';
+    box.dataset.loading = '';
+  }
+}
+
 /* ==================================================================
-   七、爱心 Logo（多 CDN）
+   七、爱心 Logo（国内 CDN 优先）
    ================================================================== */
 function initHeartLogo(){
   const img = document.getElementById('loveLogoImg');
   const fallback = document.getElementById('loveFallback');
   if(!img) return;
-  const names = ['heart-logo.jpg','heart-logo.jpeg','heart-logo.png','heart-logo.webp','heart-logo.JPG','heart-logo.PNG'];
+
+  const names = ['heart-logo.jpg', 'heart-logo.png', 'heart-logo.webp'];
   const candidates = [];
-  names.forEach(n => CDN_BASES.forEach(cdn => candidates.push(cdn + n)));
+  CDN_BASES.forEach(cdn=>{
+    names.forEach(n => candidates.push(cdn + n));
+  });
+
   let idx = 0;
   const tryNext = ()=>{
     if(idx >= candidates.length){
@@ -602,22 +678,23 @@ function initHeartLogo(){
 }
 
 /* ==================================================================
-   八、背景音乐（多 CDN）
+   八、背景音乐：国内 CDN 优先，预加载，快速换源
    ================================================================== */
 const bgmAudio = document.getElementById('bgmAudio');
 const musicBtn = document.getElementById('musicBtn');
 const musicNote = document.getElementById('musicNote');
 let musicTriggeredByScroll = false;
 
-const MUSIC_NAMES = ['bgm.mp3','bgm.m4a','bgm.ogg','bgm.wav','music.mp3'];
 const MUSIC_URLS = [];
-MUSIC_NAMES.forEach(n => CDN_BASES.forEach(cdn => MUSIC_URLS.push(cdn + n)));
+CDN_BASES.forEach(cdn => MUSIC_URLS.push(cdn + 'bgm.mp3'));
+CDN_BASES.forEach(cdn => MUSIC_URLS.push(cdn + 'bgm.m4a'));
 
 let musicIdx = 0;
 let musicFailed = false;
 let usingLocalMusic = false;
 let musicBlobUrl = null;
 let wantsPlay = false;
+let musicLoadTimer = null;
 
 function updateMusicUI(){
   if(!musicBtn || !musicNote) return;
@@ -628,11 +705,27 @@ function updateMusicUI(){
 
 function tryNextMusic(){
   if(usingLocalMusic) return;
-  if(musicIdx >= MUSIC_URLS.length){ musicFailed = true; updateMusicUI(); return; }
+  if(musicIdx >= MUSIC_URLS.length){
+    musicFailed = true;
+    updateMusicUI();
+    return;
+  }
   const cand = MUSIC_URLS[musicIdx++];
+  clearTimeout(musicLoadTimer);
+
   bgmAudio.src = cand;
   bgmAudio.load();
-  if(wantsPlay) bgmAudio.play().catch(()=>{});
+
+  musicLoadTimer = setTimeout(()=>{
+    /* 1.2 秒还没缓冲到可播放，换下一个源 */
+    if(bgmAudio.readyState === 0 && !usingLocalMusic){
+      tryNextMusic();
+    }
+  }, 1200);
+
+  if(wantsPlay){
+    bgmAudio.play().catch(()=>{});
+  }
 }
 
 function tryPlayMusic(){
@@ -640,7 +733,11 @@ function tryPlayMusic(){
     toast('请把 bgm.mp3 上传到仓库，或管理里换本机音乐～');
     return;
   }
-  if(!bgmAudio.src){ wantsPlay = true; tryNextMusic(); return; }
+  if(!bgmAudio.src){
+    wantsPlay = true;
+    tryNextMusic();
+    return;
+  }
   wantsPlay = true;
   bgmAudio.play().catch(()=>{});
 }
@@ -648,31 +745,52 @@ function tryPlayMusic(){
 function toggleMusic(){
   if(!bgmAudio.src){ tryPlayMusic(); return; }
   if(bgmAudio.paused) tryPlayMusic();
-  else { wantsPlay = false; bgmAudio.pause(); updateMusicUI(); }
+  else {
+    wantsPlay = false;
+    bgmAudio.pause();
+    updateMusicUI();
+  }
 }
 
 function pickMusic(){
   const input = document.createElement('input');
-  input.type = 'file'; input.accept = 'audio/*'; input.style.display = 'none';
+  input.type = 'file';
+  input.accept = 'audio/*';
+  input.style.display = 'none';
   document.body.appendChild(input);
   setTimeout(()=>{ if(input.parentNode) input.remove(); }, 120000);
+
   input.onchange = async ()=>{
     const file = input.files && input.files[0];
     if(input.parentNode) input.remove();
     if(!file) return;
-    if(file.size > 25*1024*1024){ toast('音频太大，建议 20MB 以内～'); return; }
+
+    if(file.size > 25 * 1024 * 1024){
+      toast('音频太大，建议 20MB 以内～');
+      return;
+    }
+
     try{
-      if(musicBlobUrl){ URL.revokeObjectURL(musicBlobUrl); musicBlobUrl = null; }
+      if(musicBlobUrl){
+        URL.revokeObjectURL(musicBlobUrl);
+        musicBlobUrl = null;
+      }
       musicBlobUrl = URL.createObjectURL(file);
       usingLocalMusic = true;
       musicFailed = false;
+      clearTimeout(musicLoadTimer);
+
       bgmAudio.src = musicBlobUrl;
       bgmAudio.load();
+
       try{ await Store.setRaw('__bgm__', file); }catch(e){}
+
       wantsPlay = true;
       bgmAudio.play().catch(()=>{});
       toast('本地音乐已切换 🎵（仅本机）');
-    }catch(err){ toast('音频没读成功，换一段试试～'); }
+    }catch(err){
+      toast('音频没读成功，换一段试试～');
+    }
   };
   input.click();
 }
@@ -681,20 +799,34 @@ function initMusic(){
   if(!bgmAudio || !musicBtn) return;
   bgmAudio.volume = 0.55;
   bgmAudio.loop = true;
+
   musicBtn.addEventListener('click', toggleMusic);
+
   bgmAudio.addEventListener('playing', updateMusicUI);
   bgmAudio.addEventListener('pause', updateMusicUI);
   bgmAudio.addEventListener('ended', updateMusicUI);
+
   bgmAudio.addEventListener('canplay', ()=>{
+    clearTimeout(musicLoadTimer);
     musicFailed = false;
-    if(wantsPlay && bgmAudio.paused) bgmAudio.play().catch(()=>{});
+    if(wantsPlay && bgmAudio.paused){
+      bgmAudio.play().catch(()=>{});
+    }
   });
+
   bgmAudio.addEventListener('error', ()=>{
-    if(usingLocalMusic){ usingLocalMusic = false; musicIdx = 0; tryNextMusic(); }
-    else tryNextMusic();
+    if(usingLocalMusic){
+      usingLocalMusic = false;
+      musicIdx = 0;
+      tryNextMusic();
+    }else{
+      tryNextMusic();
+    }
     updateMusicUI();
   });
+
   tryNextMusic();
+
   Store.init().then(async ()=>{
     const saved = await Store.getRaw('__bgm__');
     if(saved){
@@ -702,11 +834,13 @@ function initMusic(){
       musicBlobUrl = URL.createObjectURL(saved);
       usingLocalMusic = true;
       musicFailed = false;
+      clearTimeout(musicLoadTimer);
       bgmAudio.src = musicBlobUrl;
       bgmAudio.load();
       if(wantsPlay) bgmAudio.play().catch(()=>{});
     }
   }).catch(()=>{});
+
   updateMusicUI();
 }
 
@@ -735,7 +869,8 @@ function compressImage(file, maxSide = 1080, quality = 0.78){
         w = Math.max(1, Math.round(w * scale));
         h = Math.max(1, Math.round(h * scale));
         const canvas = document.createElement('canvas');
-        canvas.width = w; canvas.height = h;
+        canvas.width = w;
+        canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
         try{ resolve(canvas.toDataURL('image/jpeg', quality)); }
@@ -749,17 +884,22 @@ function compressImage(file, maxSide = 1080, quality = 0.78){
 
 function pickPhoto(key){
   const input = document.createElement('input');
-  input.type = 'file'; input.accept = 'image/*'; input.style.display = 'none';
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.style.display = 'none';
   document.body.appendChild(input);
   setTimeout(()=>{ if(input.parentNode) input.remove(); }, 120000);
+
   input.onchange = async ()=>{
     const file = input.files && input.files[0];
     if(input.parentNode) input.remove();
     if(!file) return;
+
     try{
       const dataUrl = await compressImage(file);
       await Store.set(key, dataUrl);
       photos[key] = dataUrl;
+
       const box = document.querySelector(`.photo-box[data-key="${key}"]`);
       if(box){
         const img = box.querySelector('img');
@@ -771,7 +911,9 @@ function pickPhoto(key){
         if(img.complete && img.naturalWidth > 0) box.classList.add('has-photo');
       }
       toast('照片已保存 ✨');
-    }catch(err){ toast('这张照片没读成功，换一张试试～'); }
+    }catch(err){
+      toast('这张照片没读成功，换一张试试～');
+    }
   };
   input.click();
 }
@@ -782,6 +924,7 @@ function pickPhoto(key){
 function showBubble(petId){
   const pet = PETS.find(p => p.id === petId);
   if(!pet) return;
+
   const mask = document.createElement('div');
   mask.className = 'bubble-mask';
   mask.innerHTML = `
@@ -794,7 +937,11 @@ function showBubble(petId){
   `;
   document.body.appendChild(mask);
   requestAnimationFrame(()=> mask.classList.add('show'));
-  const close = ()=>{ mask.classList.remove('show'); setTimeout(()=> mask.remove(), 260); };
+
+  const close = ()=>{
+    mask.classList.remove('show');
+    setTimeout(()=> mask.remove(), 260);
+  };
   mask.addEventListener('click', close);
 }
 
@@ -803,6 +950,7 @@ function toast(msg){
   const old = document.querySelector('.toast');
   if(old) old.remove();
   if(toastTimer) clearTimeout(toastTimer);
+
   const el = document.createElement('div');
   el.className = 'toast';
   el.textContent = msg;
@@ -810,8 +958,14 @@ function toast(msg){
   toastTimer = setTimeout(()=> el.remove(), 2400);
 }
 
-function enterAdmin(){ document.body.classList.add('admin'); toast('已进入管理模式 🔓'); }
-function exitAdmin(){ document.body.classList.remove('admin'); toast('已退出管理模式'); }
+function enterAdmin(){
+  document.body.classList.add('admin');
+  toast('已进入管理模式 🔓');
+}
+function exitAdmin(){
+  document.body.classList.remove('admin');
+  toast('已退出管理模式');
+}
 
 function askPassword(){
   const mask = document.createElement('div');
@@ -828,19 +982,24 @@ function askPassword(){
     </div>
   `;
   document.body.appendChild(mask);
+
   const input = mask.querySelector('.pwd-input');
   const card  = mask.querySelector('.pwd-card');
   setTimeout(()=> input.focus(), 320);
+
   const check = ()=>{
     const code = Array.from(input.value).map(c=>c.charCodeAt(0)).join(',');
-    if(code === PASS_CODE){ mask.remove(); enterAdmin(); }
-    else{
+    if(code === PASS_CODE){
+      mask.remove();
+      enterAdmin();
+    }else{
       input.value = '';
       input.placeholder = '密码不对，再试一次';
       card.classList.add('shake');
       setTimeout(()=> card.classList.remove('shake'), 420);
     }
   };
+
   mask.querySelector('[data-act="cancel"]').onclick = ()=> mask.remove();
   mask.querySelector('[data-act="ok"]').onclick = check;
   input.addEventListener('keydown', e => { if(e.key === 'Enter') check(); });
@@ -852,11 +1011,18 @@ function askPassword(){
 function bindEvents(){
   app.addEventListener('click', e=>{
     const up = e.target.closest('.upload-btn');
-    if(up){ e.stopPropagation(); pickPhoto(up.dataset.key); return; }
+    if(up){
+      e.stopPropagation();
+      pickPhoto(up.dataset.key);
+      return;
+    }
+
     const box = e.target.closest('.photo-box');
     if(!box) return;
+
     const stage = box.dataset.stage;
     const petId = box.dataset.pet;
+
     if(stage === 'before'){
       const target = document.getElementById(petId + '-after');
       if(target) target.scrollIntoView({ behavior:'smooth', block:'start' });
@@ -881,8 +1047,13 @@ function bindEvents(){
 
   const titleEl = document.getElementById('coverTitle');
   let lpTimer = null;
-  const startLP = ()=>{ if(lpTimer) clearTimeout(lpTimer); lpTimer = setTimeout(()=>{ lpTimer = null; askPassword(); }, 1200); };
-  const cancelLP = ()=>{ if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; } };
+  const startLP = ()=>{
+    if(lpTimer) clearTimeout(lpTimer);
+    lpTimer = setTimeout(()=>{ lpTimer = null; askPassword(); }, 1200);
+  };
+  const cancelLP = ()=>{
+    if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; }
+  };
   titleEl.addEventListener('pointerdown', startLP);
   titleEl.addEventListener('pointerup', cancelLP);
   titleEl.addEventListener('pointerleave', cancelLP);
@@ -890,12 +1061,15 @@ function bindEvents(){
   titleEl.addEventListener('contextmenu', e=> e.preventDefault());
 
   document.getElementById('exitAdmin').addEventListener('click', exitAdmin);
+
   const changeMusicBtn = document.getElementById('changeMusicBtn');
-  if(changeMusicBtn) changeMusicBtn.addEventListener('click', pickMusic);
+  if(changeMusicBtn){
+    changeMusicBtn.addEventListener('click', pickMusic);
+  }
 }
 
 /* ==================================================================
-   十二、初始化：立即渲染，后台并发加载
+   十二、初始化：立即开始加载，不等本地存储
    ================================================================== */
 function init(){
   buildAllPages();
@@ -903,15 +1077,16 @@ function init(){
   initHeartLogo();
   initMusic();
 
-  /* 读本地管理图，读到立即替换，读不到不影响 */
+  /* 立即并发加载所有 CDN 图片，不再等 IndexedDB */
+  loadAllPhotos();
+
+  /* 本地管理换的图异步读取，读到后覆盖 */
   Store.init().then(()=> Store.getAll()).then(data=>{
     if(data && Object.keys(data).length > 0){
       photos = data;
+      Object.keys(photos).forEach(key => applyLocalPhoto(key));
     }
-    loadAllPhotos();
-  }).catch(()=>{
-    loadAllPhotos();
-  });
+  }).catch(()=>{});
 }
 
 init();
